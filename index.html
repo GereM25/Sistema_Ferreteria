@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Ferretería - Control de Stock y Ventas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; padding: 20px; font-family: Arial, sans-serif; }
+        .main-title { color: #2c3e50; border-bottom: 3px solid #e67e22; padding-bottom: 10px; margin-bottom: 30px; text-align: center; }
+        .card-header { background: #2c3e50; color: white; }
+        .table thead { background: #2c3e50; color: white; }
+        .total-ganancia { font-weight: bold; color: #198754; font-size: 1.3rem; }
+        .action-group { gap: 6px; flex-wrap: wrap; }
+        .quantity-input { max-width: 80px; }
+        .venta-item { display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 class="main-title">Gestión Ferretería</h1>
+
+    <!-- Agregar producto -->
+    <div class="card mb-4">
+        <div class="card-header">Agregar Nuevo Producto</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <input type="text" id="newName" class="form-control" placeholder="Nombre del artículo">
+                </div>
+                <div class="col-md-3">
+                    <input type="number" id="newStock" class="form-control" placeholder="Stock inicial" min="0">
+                </div>
+                <div class="col-md-3">
+                    <input type="number" id="newPrice" class="form-control" placeholder="Precio ($)" min="0" step="0.01">
+                </div>
+                <div class="col-md-1">
+                    <button class="btn btn-primary w-100" onclick="addNewItem()">Agregar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buscador -->
+    <input type="text" id="searchInput" class="form-control mb-4" placeholder="Buscar producto..." onkeyup="renderTable(this.value)">
+
+    <!-- Inventario -->
+    <div class="card mb-5">
+        <div class="card-header">Inventario</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock</th>
+                            <th>Precio ($)</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registro de Ventas -->
+    <div class="card">
+        <div class="card-header">Registro de Ventas</div>
+        <div class="card-body">
+            <ul id="salesList" class="list-group"></ul>
+        </div>
+        <div class="card-footer text-end">
+            Ganancia total: <span id="totalSales" class="total-ganancia">$0.00</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const initialInventory = [
+        {"name": "Abrazadera 16 mm", "stock": 1, "price": 0},
+        {"name": "Abrazadera 20 mm", "stock": 1, "price": 0},
+        {"name": "Abrazadera 25 mm", "stock": 1, "price": 0},
+        {"name": "Abrazadera 32 mm", "stock": 1, "price": 0},
+        {"name": "Acople Rápido 1/2\"", "stock": 5, "price": 0},
+        {"name": "Acople Rápido 3/4\"", "stock": 5, "price": 0},
+        {"name": "Adhesivo de Contacto Congo 110 gr", "stock": 5, "price": 0},
+        {"name": "Adhesivo PVC Vitecso 50 cc", "stock": 5, "price": 0},
+        {"name": "Alambre de Fardo 1.63", "stock": 10, "price": 0},
+        {"name": "Alambre Galvanizado 1.63", "stock": 10, "price": 0},
+        {"name": "Alicate 6\" Prof. Cromo Vanadio 41", "stock": 5, "price": 0},
+        {"name": "Anteojo Transparente Premium 45", "stock": 10, "price": 0},
+        {"name": "Arandela Zincada 1/4 2kg", "stock": 1, "price": 0},
+        {"name": "Arandela Zincada 5/16 2kg", "stock": 1, "price": 0},
+        {"name": "Arandela Zincada 3/16 2kg", "stock": 1, "price": 0},
+        {"name": "Arco de Sierra Mango Plástico", "stock": 3, "price": 0},
+        {"name": "Balde de Albañil Plástico 93", "stock": 12, "price": 0},
+        {"name": "Base Ext. Punto y Toma ciocca", "stock": 60, "price": 0},
+        {"name": "Base Ext. Doble Toma 121", "stock": 60, "price": 0},
+        {"name": "Base Ext. 20A (Aire/Calef.) 133", "stock": 10, "price": 0},
+        {"name": "Buscapolo Indelplas 137", "stock": 12, "price": 0},
+        {"name": "CABLE TIPO TALLER 2 X 2 .5 x 100m", "stock": 1, "price": 0},
+        {"name": "CAJA P/TERM 1-2", "stock": 5, "price": 0},
+        {"name": "Caja para térmica 4-8", "stock": 3, "price": 0},
+        {"name": "caja para termica 8-12", "stock": 3, "price": 0},
+        {"name": "Candado Bronceado 32 mm", "stock": 6, "price": 0},
+        {"name": "Candado Bronceado 38 mm", "stock": 6, "price": 0},
+        {"name": "Candado Bronceado 50 mm", "stock": 6, "price": 0},
+        {"name": "CANILLA ESFERICA 3/4/ CAJA 10", "stock": 10, "price": 0},
+        {"name": "CAJA 15 U CANILLA ESFERICA METAL 1/2 /", "stock": 15, "price": 0},
+        {"name": "CANILLA PVC DUKE 1/2", "stock": 5, "price": 0},
+        {"name": "CANILLA PVC DUKE 3/4", "stock": 5, "price": 0},
+        {"name": "CANILLA LAVARROPAS PVC", "stock": 5, "price": 0},
+        {"name": "CEPILLO ALAMBRE", "stock": 5, "price": 0},
+        {"name": "CEPILLO COPA N3", "stock": 3, "price": 0},
+        {"name": "CEPILLO COPA TRENZADO N 3", "stock": 3, "price": 0},
+        {"name": "CEPILLO CURVO MANGO ROJO", "stock": 5, "price": 0},
+        {"name": "CERRADURA PRIVE 200 EN BOLSA", "stock": 5, "price": 0},
+        {"name": "CERRADURA cerratex 101 EN BOLSA", "stock": 5, "price": 0},
+        {"name": "CERRADURA PRIVE 212 EN CAJA", "stock": 5, "price": 0},
+        {"name": "CERROJO PRIVE 210 2 PERNOS", "stock": 5, "price": 0},
+        {"name": "CINTA AISLADORA TREFI 10 MTS", "stock": 10, "price": 0},
+        {"name": "CINTA EMBALAR marron", "stock": 1, "price": 0},
+        {"name": "CINTA ENMASCARAR 24 ML x 40", "stock": 6, "price": 0},
+        {"name": "CINTA ENMASCARAR 36 ML x 40", "stock": 6, "price": 0},
+        {"name": "CINTA METRICA GIANT 3 MTS", "stock": 12, "price": 0},
+        {"name": "CINTA METRICA GIANT 5 MTS/", "stock": 12, "price": 0},
+        {"name": "CINTA TEFLON 1/2 x 10 mts", "stock": 10, "price": 0},
+        {"name": "CINTA TEFLON 3/4 x 10 mts", "stock": 10, "price": 0},
+        {"name": "CLAVO PUNTA PARIS 1 x KG", "stock": 2, "price": 0},
+        {"name": "CLAVO PUNTA PARIS 2 x KG", "stock": 2, "price": 0},
+        {"name": "CLAVO PUNTA PARIS 3 x KG", "stock": 2, "price": 0},
+        {"name": "CORTA VIDRIO", "stock": 3, "price": 0},
+        {"name": "CUCHARA ALBAÑIL 7 R", "stock": 3, "price": 0},
+        {"name": "CUTTER EN BLISTER 18 mm C/TRABA", "stock": 5, "price": 0},
+        {"name": "DISCO DE CORTE HAMILTON 115x1mm", "stock": 25, "price": 0},
+        {"name": "DISCO DI/ CONTINUO 115 MM", "stock": 10, "price": 0},
+        {"name": "DISCO ENERGY DIAMANTADO segmentado 115x22", "stock": 3, "price": 0},
+        {"name": "DISCO DESBASTE XPERT 115 x 4,8", "stock": 10, "price": 0},
+        {"name": "DISCO FLAP GRANO 60", "stock": 10, "price": 0},
+        {"name": "DISCO FLAP GRANO 80", "stock": 10, "price": 0},
+        {"name": "DISCO MADERA 115 40 D METAL", "stock": 3, "price": 0},
+        {"name": "DISYUNTOR 2 x 40 A SANDERSON", "stock": 2, "price": 0},
+        {"name": "ENGRAMPADORA REGULABLE C/GRAMPAS", "stock": 2, "price": 0},
+        {"name": "ESCUADRA FLECHA MAGNETICA 4", "stock": 3, "price": 0},
+        {"name": "ESCUADRA DE CARPINTERO 30 CM", "stock": 3, "price": 0},
+        {"name": "FICHA HEMBRA 10 A RICHI", "stock": 10, "price": 0},
+        {"name": "FICHA MACHO 3 PATAS 10 A", "stock": 10, "price": 0},
+        {"name": "FICHA HEMBRA LATERAL GRAFITO", "stock": 5, "price": 0},
+        {"name": "FICHA MACHO LATERAL GRAFITO", "stock": 5, "price": 0},
+        {"name": "FICHA MACHO VELADOR 10 A grafito", "stock": 5, "price": 0},
+        {"name": "FLEX MALLADO 1/2 x 30 P/", "stock": 6, "price": 0},
+        {"name": "FLEX MALLADO 1/2 X 50 P/", "stock": 6, "price": 0},
+        {"name": "FLEX MALLADO 3/4 X 40 P/AGUA", "stock": 6, "price": 0},
+        {"name": "FRATACHO ABRASIVO MEDIANO", "stock": 5, "price": 0},
+        {"name": "FRATACHO ABRASIVO FINO", "stock": 5, "price": 0},
+        {"name": "fuelle mochila pvc 50mm", "stock": 2, "price": 0},
+        {"name": "fuelle largo pvc inodoro", "stock": 2, "price": 0},
+        {"name": "GAS BUTANO 227 g -PAQUETE x 4U", "stock": 1, "price": 0},
+        {"name": "GRASA LITIO 100 gr TF3 / 12", "stock": 12, "price": 0},
+        {"name": "GRIFERIA monocomando mesada", "stock": 1, "price": 0},
+        {"name": "GRIFERIA MONOCOMANDO LAVATORIO", "stock": 3, "price": 0},
+        {"name": "GUANTE MOTEADO GAMISOL", "stock": 20, "price": 0},
+        {"name": "GUANTE ENGOMADO", "stock": 6, "price": 0},
+        {"name": "H DE SIERRA BIMETAL SINPAR 24D", "stock": 10, "price": 0},
+        {"name": "HACHA DE MANO 500 GR", "stock": 3, "price": 0},
+        {"name": "HACHA GRANDE", "stock": 2, "price": 0},
+        {"name": "HOJA DE SIERRA P/ CALADORA 5", "stock": 3, "price": 0},
+        {"name": "INFLADOR METAL 53 CM PICO", "stock": 3, "price": 0},
+        {"name": "lampara 100w galponera trefi", "stock": 1, "price": 0},
+        {"name": "LAMPARA LED 12 W TREFI", "stock": 5, "price": 0},
+        {"name": "LAMPARA LED 15 W TREFI", "stock": 5, "price": 0},
+        {"name": "LAMPARA LED 20 W TREFI", "stock": 5, "price": 0},
+        {"name": "LAMPARA LED 30 TREFI", "stock": 5, "price": 0},
+        {"name": "LAPIZ CARPINTERO x 12 PCS", "stock": 3, "price": 0},
+        {"name": "LLANA DENTADA DE ACERO NEIK 8x8", "stock": 3, "price": 0},
+        {"name": "llana lisa de acero flexible para yeso 13x20", "stock": 2, "price": 0},
+        {"name": "LLAVE ALLEN MEDIANA", "stock": 5, "price": 0},
+        {"name": "LLAVE ARMADA PUNTO Y TOMA", "stock": 10, "price": 0},
+        {"name": "LLAVE ARMADA 2 TOMA CIOCCA /", "stock": 10, "price": 0},
+        {"name": "llave armada 1 toma richi", "stock": 3, "price": 0},
+        {"name": "llave armada 1 toma richi", "stock": 2, "price": 0},
+        {"name": "LLAVE CRIQUET 1/2 REF", "stock": 3, "price": 0},
+        {"name": "LLAVE DE MADRIL 13 mm", "stock": 5, "price": 0},
+        {"name": "LLAVE DE PASO ESF METAL 1/2", "stock": 3, "price": 0},
+        {"name": "LLAVE DE PASO ESF METAL TG 3/4", "stock": 3, "price": 0},
+        {"name": "LLAVE DE PASO PVC 1/2 TG PLAST", "stock": 5, "price": 0},
+        {"name": "LLAVE DE PASO PVC 3/4 TG PLAST", "stock": 5, "price": 0},
+        {"name": "LLAVE DE PASO PVC TG PLAST 1", "stock": 5, "price": 0},
+        {"name": "LLAVE PARA AMOLADORA ANGULAR", "stock": 3, "price": 0},
+        {"name": "LLAVE T 21 PIEZAS", "stock": 3, "price": 0},
+        {"name": "LLAVE TORX mediana 9 PZS", "stock": 3, "price": 0},
+        {"name": "LUBRICANTE 440 ml TF3 12U", "stock": 12, "price": 0},
+        {"name": "MACHETE 20 PULGADAS MANGO", "stock": 3, "price": 0},
+        {"name": "MANGUERA CRISTAL / NIVEL 9 X 11", "stock": 2, "price": 0},
+        {"name": "MANGUERA DE CARGA P/lavarropas", "stock": 3, "price": 0},
+        {"name": "MANGUERA DESCARGA P/lavarropas", "stock": 3, "price": 0},
+        {"name": "MANGUERA GAS X 25 M", "stock": 1, "price": 0},
+        {"name": "MANGUERA RIEGO 1/2 x 15 MTS", "stock": 3, "price": 0},
+        {"name": "MANGUERA RIEGO 3/4 x 15 MTS", "stock": 3, "price": 0},
+        {"name": "MANIJA biselada ALUM P/M CAJA 12", "stock": 12, "price": 0},
+        {"name": "MARTILLO GALPONERO TIPO", "stock": 3, "price": 0},
+        {"name": "MASCARA SOLDAR FOTOSENSIBLE", "stock": 2, "price": 0},
+        {"name": "MAZA ALBAÑIL 1 KG", "stock": 2, "price": 0},
+        {"name": "MAZA DE GOMA 500 gr", "stock": 3, "price": 0},
+        {"name": "MECHA AC RAPIDO 6.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 10.00 MM x 5", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 2.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 3.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 4.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 5.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 7.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 8.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA AC RAPIDO 9.00 MM x 10", "stock": 1, "price": 0},
+        {"name": "MECHA DE WIDIA CORTA NEIKE 10mm x 10", "stock": 10, "price": 0},
+        {"name": "MECHA DE WIDIA CORTA NEIKE 12mm x10", "stock": 10, "price": 0},
+        {"name": "MECHA DE WIDIA CORTA NEIKE 6 x10", "stock": 10, "price": 0},
+        {"name": "MECHA DE WIDIA CORTA NEIKE 8mm x10", "stock": 10, "price": 0},
+        {"name": "MECHA SDS PLUS 10X160 HAMILTON", "stock": 2, "price": 0},
+        {"name": "MECHA SDS PLUS 12X160 HAMILTON", "stock": 2, "price": 0},
+        {"name": "MECHA SDS PLUS 6X160 HAMILTON", "stock": 2, "price": 0},
+        {"name": "MECHA SDS PLUS 8X160 HAMILTON", "stock": 2, "price": 0},
+        {"name": "MECHA ESCALONADA 4-20", "stock": 3, "price": 0},
+        {"name": "MECHA P/ MADERA X 5 PIEZAS", "stock": 3, "price": 0},
+        {"name": "MECHA PALETA x 6 U BLISTER", "stock": 2, "price": 0},
+        {"name": "MEDIA SOMBRA REF NEGRA 2.10M x 50m", "stock": 1, "price": 0},
+        {"name": "MINI RODILLO EPOXI 11 cm", "stock": 10, "price": 0},
+        {"name": "MINI RODILLO EPOXI 5 cm", "stock": 10, "price": 0},
+        {"name": "MINI RODILLO EPOXI 8 cm", "stock": 10, "price": 0},
+        {"name": "NIVEL ALUMINIO 30 CM", "stock": 3, "price": 0},
+        {"name": "NIVEL ALUMINIO 50 CM", "stock": 3, "price": 0},
+        {"name": "NYLON 2 MTS x 100 mts x 100", "stock": 5, "price": 0},
+        {"name": "NYLON 2 MTS x 50 mts x 200", "stock": 5, "price": 0},
+        {"name": "PELACABLE PLASTICO REF", "stock": 3, "price": 0},
+        {"name": "PICO DE LORO PROF 10 PULG", "stock": 3, "price": 0},
+        {"name": "PINCEL V1 N 15", "stock": 10, "price": 0},
+        {"name": "PINCEL V1 N 20", "stock": 10, "price": 0},
+        {"name": "PINCEL V1 N 25", "stock": 10, "price": 0},
+        {"name": "PINZA DE FUERZA 10 PULG", "stock": 2, "price": 0},
+        {"name": "PINZA MAZA 300 AMP", "stock": 3, "price": 0},
+        {"name": "PINZA NIVELADORA P/porcelanato", "stock": 2, "price": 0},
+        {"name": "PINZA PORTA ELECTRODO 300 A", "stock": 3, "price": 0},
+        {"name": "PINZA PROF 7 PULG CROMO", "stock": 3, "price": 0},
+        {"name": "PINZA PUNTA 6 PULG CROMO", "stock": 3, "price": 0},
+        {"name": "PIRAMIDEMULTINORMA TRES", "stock": 5, "price": 0},
+        {"name": "PISTOLA APLICADORA SILICONA", "stock": 2, "price": 0},
+        {"name": "PISTOLA DE RIEGO DUKE 5", "stock": 3, "price": 0},
+        {"name": "PUNTA PH2 LARGA x 10 U", "stock": 3, "price": 0},
+        {"name": "REFLECTOR 30 LUZ FRIA TREFI", "stock": 3, "price": 0},
+        {"name": "REGADOR ASPERSOR AUTOMATICO", "stock": 3, "price": 0},
+        {"name": "REGLA ALUMINIO 2m MTS X 50 x 25", "stock": 2, "price": 0},
+        {"name": "REGULADOR GAS C/ MANG 1m", "stock": 2, "price": 0},
+        {"name": "REMACHADORA 9", "stock": 3, "price": 0},
+        {"name": "REPUESTO DE HOJA CUTTER 18", "stock": 5, "price": 0},
+        {"name": "REPUESTO TERMOSTATO termotanque", "stock": 2, "price": 0},
+        {"name": "RODILLO SIN GOTEO DIAM 40", "stock": 5, "price": 0},
+        {"name": "SELLA ROSCAS HIDRO 3 X 50 cc", "stock": 3, "price": 0},
+        {"name": "SELLADOR SILICONA BLANCO 280cc", "stock": 3, "price": 0},
+        {"name": "SELLADOR SILICONA NEGRO", "stock": 3, "price": 0},
+        {"name": "SELLADOR SILICONA transparente 280cc", "stock": 3, "price": 0},
+        {"name": "SERRUCHO CARPINTERO 20", "stock": 2, "price": 0},
+        {"name": "SET DE ORINGS x 50 PZS", "stock": 5, "price": 0},
+        {"name": "SET DESTORNILLADOR PHILIPS Y", "stock": 5, "price": 0},
+        {"name": "SIFON SIMPLE PS", "stock": 5, "price": 0},
+        {"name": "SOPORTE CORTINA LARGO cerrado 1/2", "stock": 50, "price": 0},
+        {"name": "TANZA CUADRADA 3.00 MM", "stock": 5, "price": 0},
+        {"name": "TANZA REDONDA 3.00 MM", "stock": 5, "price": 0},
+        {"name": "TECLA VELADOR GRAFITO RICHI", "stock": 5, "price": 0},
+        {"name": "TEJIDO MOSQUITERO FIBRA De vidrio 1,20x30", "stock": 1, "price": 0},
+        {"name": "TERMICA 2 x 40 A SANDERSON", "stock": 6, "price": 0},
+        {"name": "TERMICA 2 x 32 A SANDERSON", "stock": 6, "price": 0},
+        {"name": "TERMICA 2 x 25 A SANDERSON", "stock": 6, "price": 0},
+        {"name": "TERRAJA INDIVIDUAL PVC NEIKE 1/2", "stock": 2, "price": 0},
+        {"name": "TERRAJA INDIVIDUAL PVC NEIKE 3/4", "stock": 2, "price": 0},
+        {"name": "TESTER DIGITAL", "stock": 2, "price": 0},
+        {"name": "TIJERA CORTA CAÑO PVC GRANDE", "stock": 2, "price": 0},
+        {"name": "TIJERA PODA", "stock": 2, "price": 0},
+        {"name": "TIMBRE INALAMBRICO 220 V", "stock": 2, "price": 0},
+        {"name": "TORN TIRAFONDO 1/4 x 2 x 200", "stock": 2, "price": 0},
+        {"name": "TORN TIRAFONDO 5 /16 x 2 1/2", "stock": 2, "price": 0},
+        {"name": "TORNILLO AUTOP 14 X 50 P. mecha 300u", "stock": 2, "price": 0},
+        {"name": "TORNILLO AUTOP 14 X 25 P. mecha 200u", "stock": 2, "price": 0},
+        {"name": "TORNILLO AUTOP RANURADO 14 x 50 x 300u", "stock": 2, "price": 0},
+        {"name": "TORNILLO AUTOP P.MECHA 8 x 1/2 500u", "stock": 2, "price": 0},
+        {"name": "TORNILLO DRYWALL 6 x 1 x 500", "stock": 2, "price": 0},
+        {"name": "TORNILLO DRYWALL 6 x 2 x 500", "stock": 2, "price": 0},
+        {"name": "TORNILLO FIX DORADO 4 x 16 x 1000u", "stock": 2, "price": 0},
+        {"name": "TORNILLO FIX DORADO 4 x 30 x 500u", "stock": 2, "price": 0},
+        {"name": "TORNILLO FIX DORADO 4 x 40 x 500u", "stock": 2, "price": 0},
+        {"name": "TUERCA 1/4 ZINCADA BOLSA DE 1000u", "stock": 1, "price": 0},
+        {"name": "TUERCA 3/8 ZINCADA BOLSA DE 500u", "stock": 1, "price": 0},
+        {"name": "TUERCA 5/16 ZINCADA BOLSA DE 500u", "stock": 1, "price": 0},
+        {"name": "ZAPATILLA 1.5 MT TREFI C/", "stock": 3, "price": 0},
+        {"name": "ZAPATILLA 2.5 MT TREFI C/", "stock": 3, "price": 0},
+        {"name": "ZAPATILLA 5 MT TREFI C/", "stock": 3, "price": 0},
+        {"name": "ZARANDA DE PINO 35cm x 50cm", "stock": 2, "price": 0}
+    ];
+
+    let inventory = JSON.parse(localStorage.getItem('inventory')) || initialInventory.map(item => ({...item}));
+    let sales = JSON.parse(localStorage.getItem('sales')) || [];
+
+    function saveData() {
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        localStorage.setItem('sales', JSON.stringify(sales));
+    }
+
+    function renderTable(filter = '') {
+        const tbody = document.getElementById('inventoryTable');
+        tbody.innerHTML = '';
+
+        const filtered = inventory.filter(item => 
+            item.name.toLowerCase().includes(filter.toLowerCase())
+        );
+
+        filtered.forEach((item, filteredIndex) => {
+            // Buscamos el índice real en el array original
+            const realIndex = inventory.findIndex(i => i.name === item.name);
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${item.name}</td>
+                <td>${item.stock}</td>
+                <td>
+                    <input type="number" class="form-control d-inline w-75" value="${item.price}" min="0" step="0.01" 
+                           onchange="updatePrice(${realIndex}, this.value)">
+                </td>
+                <td>
+                    <div class="d-flex action-group align-items-center">
+                        <input type="number" class="quantity-input form-control me-1" min="1" placeholder="Cant.">
+                        <button class="btn btn-success btn-sm me-1" onclick="addStock(${realIndex}, this.parentElement.querySelector('.quantity-input').value)">+ Stock</button>
+                        <button class="btn btn-warning btn-sm me-1" onclick="removeStock(${realIndex}, this.parentElement.querySelector('.quantity-input').value)">- Stock</button>
+                        <button class="btn btn-danger btn-sm me-1" onclick="sellItem(${realIndex}, this.parentElement.querySelector('.quantity-input').value)">Vender</button>
+                        <button class="btn btn-secondary btn-sm" onclick="deleteItem(${realIndex})">Eliminar</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function updatePrice(index, value) {
+        inventory[index].price = parseFloat(value) || 0;
+        saveData();
+    }
+
+    function addStock(index, qtyStr) {
+        const qty = parseInt(qtyStr);
+        if (isNaN(qty) || qty <= 0) return alert("Ingrese cantidad válida");
+        inventory[index].stock += qty;
+        saveData();
+        renderTable(document.getElementById('searchInput').value);
+    }
+
+    function removeStock(index, qtyStr) {
+        const qty = parseInt(qtyStr);
+        if (isNaN(qty) || qty <= 0) return alert("Ingrese cantidad válida");
+        if (qty > inventory[index].stock) return alert("No hay suficiente stock");
+        inventory[index].stock -= qty;
+        saveData();
+        renderTable(document.getElementById('searchInput').value);
+    }
+
+    function sellItem(index, qtyStr) {
+        const qty = parseInt(qtyStr);
+        if (isNaN(qty) || qty <= 0) return alert("Ingrese cantidad válida");
+        if (qty > inventory[index].stock) return alert("No hay suficiente stock");
+
+        const price = inventory[index].price;
+        const total = qty * price;
+
+        inventory[index].stock -= qty;
+
+        sales.push({
+            date: new Date().toLocaleString('es-AR'),
+            name: inventory[index].name,
+            quantity: qty,
+            price: price,
+            total: total
+        });
+
+        saveData();
+        renderTable(document.getElementById('searchInput').value);
+        renderSales();
+    }
+
+    function deleteItem(index) {
+        if (!confirm("¿Eliminar este producto permanentemente?")) return;
+        inventory.splice(index, 1);
+        saveData();
+        renderTable(document.getElementById('searchInput').value);
+    }
+
+    function deleteSale(index) {
+        if (!confirm("¿Borrar esta venta del registro?")) return;
+        sales.splice(index, 1);
+        saveData();
+        renderSales();
+    }
+
+    function renderSales() {
+        const list = document.getElementById('salesList');
+        list.innerHTML = '';
+        let total = 0;
+
+        sales.forEach((sale, index) => {
+            total += sale.total;
+            const li = document.createElement('li');
+            li.className = 'list-group-item venta-item';
+            li.innerHTML = `
+                ${sale.date} - ${sale.name} x ${sale.quantity} a $${sale.price} = $${sale.total}
+                <button class="btn btn-sm btn-outline-danger ms-3" onclick="deleteSale(${index})">Eliminar</button>
+            `;
+            list.appendChild(li);
+        });
+
+        document.getElementById('totalSales').textContent = `$${total.toFixed(2)}`;
+    }
+
+    function addNewItem() {
+        const name = document.getElementById('newName').value.trim();
+        const stock = parseInt(document.getElementById('newStock').value) || 0;
+        const price = parseFloat(document.getElementById('newPrice').value) || 0;
+
+        if (!name) return alert("Ingrese nombre del producto");
+
+        inventory.push({name, stock, price});
+        saveData();
+        renderTable(document.getElementById('searchInput').value);
+
+        document.getElementById('newName').value = '';
+        document.getElementById('newStock').value = '';
+        document.getElementById('newPrice').value = '';
+    }
+
+    // Inicializar
+    renderTable();
+    renderSales();
+</script>
+</body>
+</html>
